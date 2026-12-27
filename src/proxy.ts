@@ -4,11 +4,12 @@ import { NextRequest, NextResponse } from "next/server";
 // The original dashboard uses a server-wide credential. When the agent portal is enabled,
 // reserve those routes (including server actions and the event stream) for operators.
 export function proxy(request: NextRequest) {
-  if (!process.env.AGENT_GITHUB_CLIENT_ID) return NextResponse.next();
+  const installer = Boolean(process.env.PRGUARD_INSTALLER_SHA256);
+  if (!process.env.AGENT_GITHUB_CLIENT_ID && !installer) return NextResponse.next();
   const path = request.nextUrl.pathname;
   const read = request.method === "GET" || request.method === "HEAD";
   if (!request.headers.has("next-action") && (
-    (read && (path === "/agent/connect" || path === "/agent/oauth/callback" ||
+    (read && ((installer && (path === "/" || path === "/downloads/prguard")) || path === "/agent/connect" || path === "/agent/oauth/callback" ||
       /^\/agent\/reports\/\d+$/.test(path) || path.startsWith("/_next/static/"))) ||
     (request.method === "POST" && path === "/agent/oauth/start")
   )) return NextResponse.next();
