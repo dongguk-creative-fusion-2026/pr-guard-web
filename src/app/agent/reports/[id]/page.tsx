@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { API_BASE } from "@/lib/api";
 
 type Finding = { id: number; title: string; file?: string; line?: number; evidence?: string };
-type Report = { headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[] };
+type Report = {
+  headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
+  changeEvidence?: { files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[] } | null;
+};
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +21,15 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     <h1>PR 분석 결과</h1>
     <p><code>{report.headSha.slice(0, 7)}</code> · {report.status} {report.verdict}</p>
     <p style={{ whiteSpace: "pre-wrap" }}>{report.summary}</p>
+    {!!report.changeEvidence?.files?.length && <details>
+      <summary>분석한 변경 파일 {report.changeEvidence.files.length}개</summary>
+      <ul>{report.changeEvidence.files.map(f => <li key={f.path}>
+        <code>{f.path}</code> · {f.additions}줄 추가, {f.deletions}줄 삭제
+      </li>)}</ul>
+    </details>}
+    {!!report.changeEvidence?.analysisNotes?.length && <section><h2>분석 범위와 제한</h2>
+      <ul>{[...new Set(report.changeEvidence.analysisNotes)].map(note => <li key={note}>{note}</li>)}</ul>
+    </section>}
     {report.findings.map(f => <section key={f.id}><h2>{f.title}</h2>
       <p>{f.file}{f.line ? "#" + f.line : ""}</p><p>{f.evidence}</p></section>)}
   </main>;
