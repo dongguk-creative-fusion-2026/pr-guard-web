@@ -35,6 +35,7 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
 };
 
 export const CATEGORY_LABEL: Record<Category, string> = {
+  DATABASE: "DB 최적화",
   INTENT: "A · 의도",
   IMPACT: "B · 영향",
   SECURITY: "C · 보안",

@@ -100,7 +100,7 @@ export type GraphImpact = {
 export type ReviewStatus = "PENDING" | "RUNNING" | "DONE" | "FAILED" | "SUPERSEDED";
 export type Verdict = "MERGEABLE" | "NEEDS_CHANGES" | "NOT_RECOMMENDED";
 export type Severity = "BLOCKER" | "MAJOR" | "MINOR" | "INFO";
-export type Category = "INTENT" | "IMPACT" | "SECURITY" | "RISK" | "GENERAL";
+export type Category = "INTENT" | "IMPACT" | "SECURITY" | "RISK" | "DATABASE" | "GENERAL";
 
 export type Review = {
   id: number;
