@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
 export type Report = {
-  headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
+  prNumber?: number; headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
   awsCost?: { status: string } | null;
   costReview?: { monthlyRuns: number; region: string; notes: string[]; items: {
     change: { service: string; operation: string; unit: string; before: number; after: number;
@@ -18,18 +18,18 @@ const names: Record<string, string> = {
 const services: Record<string,string> = { servicediscovery: "AWS Cloud Map", secretsmanager: "Secrets Manager",
   kinesis: "Kinesis", lambda: "Lambda", s3: "S3", sqs: "SQS", sns: "SNS", dynamodb: "DynamoDB", kms: "KMS" };
 const severity: Record<string,string> = { BLOCKER: "차단", MAJOR: "주요", MINOR: "경미", INFO: "참고" };
-const statuses: Record<string,string> = { DONE: "분석 완료", RUNNING: "분석 중", PENDING: "분석 대기",
+const statuses: Record<string,string> = { RUNNING: "분석 중", PENDING: "분석 대기",
   FAILED: "분석 실패", SUPERSEDED: "새 커밋으로 대체" };
 const verdicts: Record<string,string> = { MERGEABLE: "머지 가능", NEEDS_CHANGES: "수정 후 머지", NOT_RECOMMENDED: "머지 비권장" };
 const num = (n: number) => n.toLocaleString("ko-KR");
 const money = (n: number) => (n < 0 ? "−" : n > 0 ? "+" : "") + "$" +
   Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:8});
 
-function Group({title, count, caption, children}: {title:string; count?:number; caption?:string; children:ReactNode}) {
+function Group({title, caption, preview, children}: {title:string; caption?:string; preview?:string[]; children:ReactNode}) {
   return <details className="prr-group"><summary>
     <span className="prr-groupTitle">{title}</span>
-    {count !== undefined && <span className="prr-count">{count}건</span>}
     {caption && <span className="prr-caption">{caption}</span>}
+    {!!preview?.length && <span className="prr-services">{preview.join(" · ")}</span>}
   </summary><div className="prr-children">{children}</div></details>;
 }
 
@@ -52,10 +52,9 @@ function CostLine({item}: {item:CostItem}) {
   const url = r.priceUrl || pricing?.url;
   return <details className="prr-item"><summary>
     <span>{services[r.service] ?? r.service} <code>{r.operation}</code></span>
-    <b className={usd===null ? "prr-pending" : "prr-money"}>{usd===null ? "산정 보류" : money(usd)}</b>
+    <b className={usd===null ? "prr-pending" : "prr-money"}>{usd===null ? pricing?.needed ?? "사용량 확인 필요" : money(usd)}</b>
   </summary><div className="prr-detail">
     <p><strong>변경 전 → 후</strong> {r.unit} {num(r.before)} → {num(r.after)}</p>
-    {usd===null && <p><strong>필요한 사용량</strong> {pricing?.needed ?? "과금 단위와 변경 전후 사용량이 필요합니다."}</p>}
     {r.usdPerMillion!=null && <p><strong>적용 단가</strong> 100만 단위당 ${num(r.usdPerMillion)}{!r.priceUrl && " · 프로젝트 설정"}</p>}
     {!!r.evidence.length && <ul>{r.evidence.map((e,i)=><li key={i}><code>{e}</code></li>)}</ul>}
     {url && <p><a href={url}>AWS 공식 요금표</a> {pricing?.published?.slice(0,10)}</p>}
@@ -74,29 +73,30 @@ export function ReportView({report,id}: {report:Report; id:string}) {
   const items=[...(cost?.items ?? [])].sort((a,b)=>
     Number(a.monthlyDeltaUsd===null)-Number(b.monthlyDeltaUsd===null) ||
     Math.abs(b.monthlyDeltaUsd ?? 0)-Math.abs(a.monthlyDeltaUsd ?? 0));
+  const serviceNames = [...new Set(items.map(({change}) => services[change.service] ?? change.service))];
   const priced=items.filter(i=>i.monthlyDeltaUsd!==null);
   const subtotal=priced.reduce((v,i)=>v+(i.monthlyDeltaUsd ?? 0),0);
   const pending=items.length-priced.length;
   const files=report.changeEvidence?.files ?? [];
   const notes=report.changeEvidence?.analysisNotes ?? [];
-  return <main className="prr"><header className="prr-brand"><b>PR Guard</b><span>리뷰 보고서</span><code>#{id}</code></header>
-    <section className="prr-intro"><p>{statuses[report.status] ?? report.status} · 커밋 <code>{report.headSha.slice(0,7)}</code></p>
-      <h1>PR 분석 보고서</h1>
-      <div className="prr-meta">{report.verdict && <b>{verdicts[report.verdict] ?? report.verdict}</b>}
-        <span>변경 파일 {files.length}개</span><span>보고 항목 {items.length+report.findings.length}건</span></div>
-    </section>
-    <section aria-label="카테고리별 분석"><h2>카테고리별 분석</h2>
+  const hasItems = items.length > 0 || report.findings.length > 0;
+  return <main className="prr">
+    <header className="prr-intro"><h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
+      {report.verdict && <p>{verdicts[report.verdict] ?? report.verdict}</p>}
+      {report.status !== "DONE" && <p>{statuses[report.status] ?? report.status}</p>}
+    </header>
+    <section aria-label="분석 결과">
+    {!hasItems && report.status === "DONE" && <p>보고된 변경 사항이 없습니다.</p>}
     {[...groups].map(([key,findings])=>{
       const isCost=key==="COST";
       const count=findings.length+(isCost?items.length:0);
-      const caption=isCost && priced.length ? "월 "+money(subtotal)+(pending ? " · 보류 "+pending+"건" : "") :
-        count ? undefined : "수신된 항목 없음";
-      return <Group key={key} title={names[key] ?? key} count={count} caption={caption}>
-        {isCost && cost && <p className="prr-basis">{cost.region} · 월 {num(cost.monthlyRuns)}회 기준
-          {pending>0 && priced.length>0 && " · 보류 항목을 제외한 소계"}</p>}
+      if (!count && !(isCost && cost?.notes.length)) return null;
+      const caption=isCost && priced.length ? (pending ? "산정분 월 " : "월 ") + money(subtotal) : undefined;
+      return <Group key={key} title={names[key] ?? key} caption={caption}
+        preview={isCost ? serviceNames : findings.map(f=>f.title)}>
+        {isCost && cost && <p className="prr-basis">{cost.region} · 월 {num(cost.monthlyRuns)}회 기준</p>}
         {isCost && items.map(i=><CostLine key={i.change.service+"/"+i.change.operation} item={i}/>)}
         {findings.map(f=><FindingItem key={f.id} f={f}/>)}
-        {!count && <p className="prr-basis">이 리뷰에 전달된 {names[key] ?? key} 항목이 없습니다.</p>}
         {isCost && cost && <details className="prr-item"><summary>비용 산정 기준</summary><div className="prr-detail">
           <p>호출 위치는 월 실행마다 한 번 호출한다고 가정합니다. 실측 단위는 두 커밋에서 같은 시나리오를 실행한 결과입니다.</p>
           <p>요청료는 할인·무료 구간 적용 전 USD 기준입니다. 저장, 실행 시간, 전송료는 해당 항목이 있을 때만 반영합니다.</p>
@@ -107,9 +107,9 @@ export function ReportView({report,id}: {report:Report; id:string}) {
         </div></details>}
       </Group>;
     })}</section>
-    <section className="prr-context"><h2>리뷰 근거</h2>
+    <section className="prr-context" aria-label="리뷰 근거">
       {report.summary && <Group title="리뷰 요약"><p>{report.summary}</p></Group>}
-      {!!files.length && <Group title="변경 파일" count={files.length}>{files.map(f=><p key={f.path}><code>{f.path}</code> · +{f.additions} / −{f.deletions}</p>)}</Group>}
+      {!!files.length && <Group title="변경 파일">{files.map(f=><p key={f.path}><code>{f.path}</code> · +{f.additions} / −{f.deletions}</p>)}</Group>}
       {!!notes.length && <Group title="분석 범위와 제한"><ul>{[...new Set(notes)].map(n=><li key={n}>{n}</li>)}</ul></Group>}
     </section></main>;
 }
