@@ -69,3 +69,13 @@ export function queryHeadline(p: QueryPicture): string {
   if (p.kind === "increase") return `DB 요청이 증가한 기능 ${p.rows.length}개`;
   return `${p.table ? `${p.table} ` : ""}데이터를 ${p.rows[0].after}회 나누어 ${p.kind === "read" ? "조회" : "저장"}`;
 }
+
+export type Coverage = { measured: number; missed: number; reasons: string | null };
+
+/** 보고서의 분석 범위 문장(백엔드 QueryReview.Report.note)에서 비교한 수를 꺼낸다. 다른 문장이면 null */
+export function queryCoverage(note: string): Coverage | null {
+  const m = note.match(/^DB 쿼리 비교 · 요청과 테스트 (\d+)개를 비교함(?:, (\d+)개는 측정하지 못함 \((.+)\))?$/);
+  if (!m) return null;
+  const coverage = { measured: Number(m[1]), missed: Number(m[2] ?? 0), reasons: m[3] ?? null };
+  return coverage.measured + coverage.missed > 0 ? coverage : null;
+}

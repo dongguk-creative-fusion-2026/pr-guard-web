@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickQueries, queryHeadline, queryLine, queryPicture, unmeasuredCount } from "../src/lib/queries.ts";
+import { pickQueries, queryCoverage, queryHeadline, queryLine, queryPicture, unmeasuredCount } from "../src/lib/queries.ts";
 
 const report = (over) => ({ recorded: true, measured: 3, unmeasured: {}, rows: [], findings: [], ...over });
 const diff = (queries, status = "DONE") => ({ stage: "EXEC_DIFF", status, data: { queries } });
@@ -46,4 +46,14 @@ test("other findings and unknown wording stay as text", () => {
   assert.equal(queryPicture({ ruleId: "SQL_INJECTION", title: "x", evidence: "측정: a 에서 0번 → 9번" }), null);
   assert.equal(queryPicture({ ruleId: "EXEC_QUERY_REPEATED_READ", title: "x", evidence: "다른 문장" }), null);
   assert.equal(queryPicture({ ruleId: "EXEC_QUERY_INCREASE", title: "x", evidence: null }), null);
+});
+
+test("coverage is read from the report note, other notes stay as text", () => {
+  assert.deepEqual(
+    queryCoverage("DB 쿼리 비교 · 요청과 테스트 13개를 비교함, 3개는 측정하지 못함 (응답 코드가 달라짐 2개, 테스트가 실패함 1개)"),
+    { measured: 13, missed: 3, reasons: "응답 코드가 달라짐 2개, 테스트가 실패함 1개" },
+  );
+  assert.deepEqual(queryCoverage("DB 쿼리 비교 · 요청과 테스트 2개를 비교함"), { measured: 2, missed: 0, reasons: null });
+  assert.equal(queryCoverage("DB 쿼리 비교 · 요청과 테스트 0개를 비교함"), null);
+  assert.equal(queryCoverage("DB 쿼리 비교 안 함 (서버의 실행 검증이 꺼져 있음)"), null);
 });
