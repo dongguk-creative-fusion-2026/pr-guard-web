@@ -37,7 +37,7 @@ test("the picture takes its numbers from the measured evidence", () => {
     evidence: "측정: GET /v1/orders 에서 0번 → 20번\n쿼리: select 1",
   });
   assert.deepEqual(read, { kind: "read", table: "member", rows: [{ label: "GET /v1/orders", before: 0, after: 20 }] });
-  assert.equal(queryHeadline(read), "member 데이터를 한 번에 가져오지 않고 20번 나눠서 가져와요");
+  assert.equal(queryHeadline(read), "member 데이터를 20회 나누어 조회");
   const more = queryPicture({ ruleId: "EXEC_QUERY_INCREASE", title: "x", evidence: "GET /a: 1번 → 3번\nPostTest#list(): 2번 → 4번" });
   assert.deepEqual(more.rows.map((r) => [r.label, r.before, r.after]), [["GET /a", 1, 3], ["PostTest#list()", 2, 4]]);
 });

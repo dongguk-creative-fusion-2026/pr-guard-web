@@ -1,22 +1,6 @@
-import type { ReactNode } from "react";
-import { queryHeadline, type QueryPicture } from "@/lib/queries";
+import type { QueryPicture } from "@/lib/queries";
 
-const MAX_DOTS = 40;
-const MAX_ROWS = 5;
-
-/** 점 하나 = DB 에 보낸 요청 한 번 */
-function Dots({ name, count, after }: { name: string; count: number; after?: boolean }) {
-  return (
-    <div className={`prr-dots ${after ? "after" : ""}`}>
-      <span>{name}</span>
-      <div aria-hidden="true">
-        {Array.from({ length: Math.min(count, MAX_DOTS) }, (_, i) => <i key={i} />)}
-        {count > MAX_DOTS && <small>+{count - MAX_DOTS}</small>}
-      </div>
-      <b>{count}번</b>
-    </div>
-  );
-}
+const MAX_BARS = 10;
 
 /** 앱과 DB 사이를 여러 번 오가는 그림 · 한 번만 오가는 그림 */
 function Trips({ many }: { many: boolean }) {
@@ -38,61 +22,55 @@ function Trips({ many }: { many: boolean }) {
   );
 }
 
-/** 반복이 왜 문제인지. 항목이 여러 개여도 맨 위에 한 번만 보여 준다 */
-export function QueryIntro({ pictures }: { pictures: QueryPicture[] }) {
-  const repeat = pictures.find((p) => p.kind !== "increase");
-  const verb = repeat?.kind === "write" ? "저장하" : "가져오";
+function Bar({ count, peak, after }: { count: number; peak: number; after?: boolean }) {
   return (
-    <div className="prr-query-intro">
-      {repeat && (
-        <>
-          <p>
-            {repeat.kind === "write"
-              ? "택배를 한 번에 모아 부치지 않고, 상자마다 우체국에 다시 다녀오는 것과 같아요."
-              : "장을 볼 때 살 것을 적어 한 번에 사지 않고, 물건마다 마트에 다시 다녀오는 것과 같아요."}{" "}
-            지금은 괜찮아 보여도 데이터가 많아지면 느려질 수 있어요.
-          </p>
-          <div className="prr-trips">
-            <div>
-              <Trips many />
-              <span><b>지금</b> 하나씩 여러 번 {verb}기</span>
-            </div>
-            <div>
-              <Trips many={false} />
-              <span><b>고치면</b> 묶어서 한 번에 {verb}기</span>
-            </div>
-          </div>
-        </>
-      )}
-      <p className="prr-key"><i />점 하나는 DB(데이터 저장소)에 한 번 다녀온 것이에요. 기능을 한 번 실행해서 센 횟수예요.</p>
+    <div className={`prr-hbar ${after ? "after" : ""}`} title={`${after ? "변경 후" : "변경 전"} ${count}회`}>
+      <i style={{ width: `${(count / peak) * 100}%` }} />
+      <b>{count}회</b>
     </div>
   );
 }
 
-/** 쿼리 지적 하나. 그림을 먼저, 코드 정보는 접어서 (children) */
-export function QueryVisual({ picture, children }: { picture: QueryPicture; children: ReactNode }) {
-  const { kind, table, rows } = picture;
-  const read = kind === "read";
+/** 쿼리 지적 전체를 그래프 하나로. 코드 정보는 리뷰 화면의 "쿼리 비교" 에 있다 */
+export function QueryVisual({ pictures }: { pictures: QueryPicture[] }) {
+  const what = { read: "조회", write: "저장", increase: "전체 요청" };
+  const bars = pictures
+    .flatMap((p) => p.rows.map((r) => ({ ...r, what: p.table ? `${p.table} ${what[p.kind]}` : what[p.kind] })))
+    .sort((a, b) => b.after - a.after);
+  const peak = Math.max(1, ...bars.flatMap((r) => [r.before, r.after]));
+  const repeat = pictures.find((p) => p.kind !== "increase");
+  const verb = repeat?.kind === "write" ? "저장" : "조회";
   return (
-    <article className="prr-query">
-      <h3>{queryHeadline(picture)}</h3>
-      {rows.slice(0, MAX_ROWS).map((r) => (
-        <div key={r.label} className="prr-dotset">
-          <small>기능 <code>{r.label}</code></small>
-          <Dots name="변경 전" count={r.before} />
-          <Dots name="변경 후" count={r.after} after />
+    <div className="prr-query">
+      <figure>
+        <figcaption>
+          <strong>기능 1회 실행당 DB 요청 횟수</strong>
+          <span><i />변경 전</span>
+          <span className="after"><i />변경 후</span>
+        </figcaption>
+        {bars.slice(0, MAX_BARS).map((r) => (
+          <div key={r.label + r.what} className="prr-hrow">
+            <div><code>{r.label}</code><small>{r.what}</small></div>
+            <div>
+              <Bar count={r.before} peak={peak} />
+              <Bar count={r.after} peak={peak} after />
+            </div>
+          </div>
+        ))}
+        {bars.length > MAX_BARS && <small>외 {bars.length - MAX_BARS}개</small>}
+      </figure>
+      {repeat && (
+        <div className="prr-trips">
+          <div>
+            <Trips many />
+            <span><b>현재</b> 한 건씩 반복 {verb}</span>
+          </div>
+          <div>
+            <Trips many={false} />
+            <span><b>개선 후</b> 묶어서 한 번에 {verb}</span>
+          </div>
         </div>
-      ))}
-      {rows.length > MAX_ROWS && <p>이 밖에 {rows.length - MAX_ROWS}곳은 아래 자세한 정보에 있어요.</p>}
-      {kind === "increase" ? (
-        <p>같은 기능을 쓰는데 DB 에 더 자주 다녀와요. 새 기능에 꼭 필요한 요청이라면 괜찮아요.</p>
-      ) : (
-        <p className="prr-ask">
-          <b>AI 에게 이렇게 부탁해 보세요</b>
-          “{rows[0].label} 에서 {table ? `${table} ` : ""}{read ? "조회가" : "저장이"} {rows[0].after}번 반복돼. 한 번에 {read ? "가져오" : "저장하"}도록 고쳐줘.”
-        </p>
       )}
-      {children}
-    </article>
+    </div>
   );
 }

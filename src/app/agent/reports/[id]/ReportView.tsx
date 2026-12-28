@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { queryHeadline, queryPicture } from "@/lib/queries";
-import { QueryIntro, QueryVisual } from "./QueryVisual";
+import { QueryVisual } from "./QueryVisual";
 type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
 export type Report = {
   repository?: string; prNumber?: number; headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
@@ -39,14 +39,8 @@ function Group({title, caption, preview, open, children}: {title:string; caption
 }
 
 function FindingItem({f}: {f:Finding}) {
-  const picture = queryPicture(f);
-  if (picture) return <QueryVisual picture={picture}><FindingDetail f={f} title="개발자용 자세한 정보"/></QueryVisual>;
-  return <FindingDetail f={f} title={f.title}/>;
-}
-
-function FindingDetail({f,title}: {f:Finding; title:string}) {
   const status = f.grounding?.status;
-  return <details className="prr-item"><summary><span>{title}</span>
+  return <details className="prr-item"><summary><span>{f.title}</span>
     {f.severity && <small className="prr-tag">{severity[f.severity] ?? f.severity}</small>}
     {status === "REFUTED" && <small>판정 제외</small>}</summary>
     <div className="prr-detail">{f.message && <p>{f.message}</p>}
@@ -251,8 +245,8 @@ export function ReportView({report,id}: {report:Report; id:string}) {
         open={key==="DATABASE"}
         preview={isCost ? serviceNames : findings.map(f=>{const picture=queryPicture(f); return picture ? queryHeadline(picture) : f.title;})}>
         {isCost && cost && items.length>0 && <CostLedger items={items} report={report}/>}
-        {pictures.length>0 && <QueryIntro pictures={pictures}/>}
-        {findings.map(f=><FindingItem key={f.id} f={f}/>)}
+        {pictures.length>0 && <QueryVisual pictures={pictures}/>}
+        {findings.filter(f=>!queryPicture(f)).map(f=><FindingItem key={f.id} f={f}/>)}
         {isCost && cost && <details className="prr-item"><summary>비용 산정 기준</summary><div className="prr-detail">
           <p>{cost.region}</p>
           <p>리전에 적용되는 할인 전 USD 기준입니다.</p>

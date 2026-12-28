@@ -64,10 +64,8 @@ export function queryPicture(f: { ruleId?: string; title: string; evidence?: str
   };
 }
 
-/** 개발을 잘 몰라도 읽히는 한 줄 */
+/** 접었을 때 보이는 한 줄 */
 export function queryHeadline(p: QueryPicture): string {
-  if (p.kind === "increase") return `DB 에 보내는 요청이 늘어난 곳이 ${p.rows.length}곳 있어요`;
-  const what = p.table ? `${p.table} 데이터를` : "데이터를";
-  const [stem, end] = p.kind === "read" ? ["가져오", "가져와요"] : ["저장하", "저장해요"];
-  return `${what} 한 번에 ${stem}지 않고 ${p.rows[0].after}번 나눠서 ${end}`;
+  if (p.kind === "increase") return `DB 요청이 증가한 기능 ${p.rows.length}개`;
+  return `${p.table ? `${p.table} ` : ""}데이터를 ${p.rows[0].after}회 나누어 ${p.kind === "read" ? "조회" : "저장"}`;
 }
