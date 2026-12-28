@@ -58,7 +58,13 @@
 .prr-plot {display:grid;grid-template-columns:max-content 1fr;gap:12px;padding-bottom:42px}
 .prr-volume {display:flex;align-items:center;gap:8px;margin-bottom:18px;font-size:13px;color:#d4dbea}
 .prr-volume input {width:13ch;padding:5px 8px;color:inherit;background:#191b20;border:1px solid #535761;border-radius:4px;font:inherit;text-align:right}
-.prr-volume input:focus-visible {outline:2px solid #80a6ec}
+.prr-volume {flex-wrap:wrap}
+.prr-stepper {display:inline-flex;align-items:stretch;border:1px solid #535761;border-radius:4px}
+.prr-stepper button,.prr-stepper select {height:32px;background:#191b20;color:inherit;border:0;font:inherit;cursor:pointer}
+.prr-stepper button {width:32px;border-radius:4px;font-size:19px}
+.prr-stepper button:disabled {opacity:.35;cursor:default}
+.prr-stepper select {padding:0 6px;border-inline:1px solid #383b43}
+.prr-volume :is(input,select,button):focus-visible {outline:2px solid #80a6ec;outline-offset:-2px}
 .prr-service-dot {width:7px;height:7px;display:inline-block;margin-right:6px}
 .prr-legend span:not(.prr-before)::before {display:none}
 .prr-axis,.prr-series {height:176px}

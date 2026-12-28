@@ -118,9 +118,16 @@ function MonthlyChart({groups}: {groups:ServiceCosts[]}) {
   </figure></div>;
 }
 
+const volumes = ["0","1000","10000","100000","1000000","2000000","10000000","custom"];
+const volumeLabel = new Intl.NumberFormat("ko-KR",{notation:"compact"});
+
 function CostLedger({items,report}: {items:CostItem[]; report:Report}) {
   const initialRuns = report.costReview!.monthlyRuns;
-  const [input,setInput] = useState(initialRuns > 0 ? String(initialRuns) : "");
+  const initial = initialRuns > 0 ? String(initialRuns) : "";
+  const [choice,setChoice] = useState(volumes.includes(initial) ? initial : initial ? "custom" : "");
+  const [custom,setCustom] = useState(initial);
+  const index = volumes.indexOf(choice);
+  const input = choice === "custom" ? custom : choice;
   const valid = /^\d+$/.test(input) && Number(input) <= 1_000_000_000_000;
   const runs = valid ? Number(input) : 0;
   const groups=new Map<string,CostItem[]>();
@@ -143,11 +150,20 @@ function CostLedger({items,report}: {items:CostItem[]; report:Report}) {
     key, rows, sum:totals(rows,runs), partial:rows.some(row=>monthlyCosts(row,runs) === null)
   }));
   return <div className="prr-ledger">
-    {items.some(item=>item.change.usdPerMillion!=null && !item.recurring) && <label className="prr-volume">월 사용량
-      <input type="text" inputMode="numeric" value={input} placeholder="실행 횟수" aria-invalid={!!input && !valid}
-        onChange={event=>setInput(event.target.value)}/>회
+    {items.some(item=>item.change.usdPerMillion!=null && !item.recurring) && <div className="prr-volume">
+      <label htmlFor="prr-volume-choice">월 사용량</label>
+      <div className="prr-stepper">
+        <button type="button" aria-label="이전 월 사용량" disabled={index<=0} onClick={()=>setChoice(volumes[index-1])}>‹</button>
+        <select id="prr-volume-choice" value={choice} onChange={event=>setChoice(event.target.value)}>
+          {!initial && <option value="" disabled>선택</option>}
+          {volumes.map(value=><option key={value} value={value}>{value==="custom" ? "직접 입력" : volumeLabel.format(Number(value))+" 회"}</option>)}
+        </select>
+        <button type="button" aria-label="다음 월 사용량" disabled={index===volumes.length-1} onClick={()=>setChoice(volumes[index+1])}>›</button>
+      </div>
+      {choice==="custom" && <label><input type="text" inputMode="numeric" aria-label="월 사용량 직접 입력" value={custom} placeholder="실행 횟수" aria-invalid={!!input && !valid}
+        onChange={event=>setCustom(event.target.value)}/> 회</label>}
       {!!input && !valid && <small>0~1조 사이 정수</small>}
-    </label>}
+    </div>}
     <MonthlyChart groups={serviceCosts}/>
     <div className="prr-columns"><span>서비스</span><span>변경 전 / 월</span><span>변경 후 / 월</span><span>차이</span></div>
     {serviceCosts.map(({key,rows,sum,partial})=>{
