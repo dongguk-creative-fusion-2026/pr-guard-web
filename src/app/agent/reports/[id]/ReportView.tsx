@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { queryCoverage, queryHeadline, queryPicture } from "@/lib/queries";
-import { CoverageChart, FileChart, FindingGauges, FindingOverview, ImpactChart } from "./ReportCharts";
+import { queryHeadline, queryPicture } from "@/lib/queries";
 import { QueryVisual } from "./QueryVisual";
 type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
 export type Report = {
@@ -14,8 +13,7 @@ export type Report = {
     pricing?: { maxUnits?:number|null; needed?: string; published?: string; rateCode?: string; url?: string };
     recurring?: {unitRate:number; periodsPerMonth:number; before:number; after:number};
   }[] };
-  changeEvidence?: { baseSha?:string; awsSourceCost?:{monthlyRuns?:number|null}; files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[];
-    impactedFiles?: string[] | null; graphComplete?: boolean | null } | null;
+  changeEvidence?: { baseSha?:string; awsSourceCost?:{monthlyRuns?:number|null}; files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[] } | null;
 };
 
 const names: Record<string, string> = {
@@ -24,6 +22,7 @@ const names: Record<string, string> = {
 };
 const services: Record<string,string> = { servicediscovery: "AWS Cloud Map", secretsmanager: "Secrets Manager",
   ec2:"EC2", rds:"RDS", elbv2:"Elastic Load Balancing", kinesis: "Kinesis", lambda: "Lambda", s3: "S3", sqs: "SQS", sns: "SNS", dynamodb: "DynamoDB", kms: "KMS" };
+const severity: Record<string,string> = { BLOCKER: "차단", MAJOR: "주요", MINOR: "경미", INFO: "참고" };
 const statuses: Record<string,string> = { RUNNING: "분석 중", PENDING: "분석 대기",
   FAILED: "분석 실패", SUPERSEDED: "새 커밋으로 대체" };
 const verdicts: Record<string,string> = { MERGEABLE: "머지 가능", NEEDS_CHANGES: "수정 후 머지", NOT_RECOMMENDED: "머지 비권장" };
@@ -37,6 +36,19 @@ function Group({title, caption, preview, open, children}: {title:string; caption
     {caption && <span className="prr-caption">{caption}</span>}
     {!!preview?.length && <span className="prr-services">{preview.join(" · ")}</span>}
   </summary><div className="prr-children">{children}</div></details>;
+}
+
+function FindingItem({f}: {f:Finding}) {
+  const status = f.grounding?.status;
+  return <details className="prr-item"><summary><span>{f.title}</span>
+    {f.severity && <small className="prr-tag">{severity[f.severity] ?? f.severity}</small>}
+    {status === "REFUTED" && <small>판정 제외</small>}</summary>
+    <div className="prr-detail">{f.message && <p>{f.message}</p>}
+      {f.file && <p><strong>위치</strong> <code>{f.file}{f.line ? ":"+f.line : ""}</code></p>}
+      {f.evidence && <p><strong>근거</strong> {f.evidence}</p>}
+      {f.grounding?.layers?.map((layer,i) => layer.note && <p key={i}>{layer.layer} · {layer.note}</p>)}
+      {f.ruleId && <small>검사 규칙 · {f.ruleId}</small>}
+    </div></details>;
 }
 
 type CostItem = NonNullable<Report["costReview"]>["items"][number];
@@ -215,12 +227,8 @@ export function ReportView({report,id}: {report:Report; id:string}) {
     Math.abs(b.monthlyDeltaUsd ?? 0)-Math.abs(a.monthlyDeltaUsd ?? 0));
   const serviceNames = [...new Set(items.map(({change}) => services[change.service] ?? change.service))];
   const files=report.changeEvidence?.files ?? [];
-  const impacted=report.changeEvidence?.impactedFiles ?? [];
-  if (impacted.length && !groups.has("IMPACT")) groups.set("IMPACT",[]);
-  const notes=[...new Set(report.changeEvidence?.analysisNotes ?? [])];
-  const coverage=notes.flatMap(n=>queryCoverage(n) ?? [])[0];
-  const otherNotes=notes.filter(n=>!queryCoverage(n));
-  const hasItems = items.length > 0 || report.findings.length > 0 || impacted.length > 0;
+  const notes=report.changeEvidence?.analysisNotes ?? [];
+  const hasItems = items.length > 0 || report.findings.length > 0;
   return <main className="prr">
     <header className="prr-intro"><h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
       {report.verdict && <p>{verdicts[report.verdict] ?? report.verdict}</p>}
@@ -228,20 +236,17 @@ export function ReportView({report,id}: {report:Report; id:string}) {
     </header>
     <section aria-label="분석 결과">
     {!hasItems && report.status === "DONE" && <p>보고된 변경 사항이 없습니다.</p>}
-    <FindingOverview groups={groups} names={names}/>
     {[...groups].map(([key,findings])=>{
       const isCost=key==="COST";
-      const showImpact=key==="IMPACT" && impacted.length>0;
-      const count=findings.length+(isCost?items.length:0)+Number(showImpact);
+      const count=findings.length+(isCost?items.length:0);
       if (!count && !(isCost && cost?.notes.length)) return null;
       const pictures=findings.flatMap(f=>queryPicture(f) ?? []);
       return <Group key={key} title={names[key] ?? key}
-        open={!isCost}
+        open={key==="DATABASE"}
         preview={isCost ? serviceNames : findings.map(f=>{const picture=queryPicture(f); return picture ? queryHeadline(picture) : f.title;})}>
         {isCost && cost && items.length>0 && <CostLedger items={items} report={report}/>}
         {pictures.length>0 && <QueryVisual pictures={pictures}/>}
-        {showImpact && <ImpactChart changed={files.length} impacted={impacted.length} partial={report.changeEvidence?.graphComplete===false}/>}
-        <FindingGauges findings={findings.filter(f=>!queryPicture(f))}/>
+        {findings.filter(f=>!queryPicture(f)).map(f=><FindingItem key={f.id} f={f}/>)}
         {isCost && cost && <details className="prr-item"><summary>비용 산정 기준</summary><div className="prr-detail">
           <p>{cost.region}</p>
           <p>리전에 적용되는 할인 전 USD 기준입니다.</p>
@@ -253,9 +258,7 @@ export function ReportView({report,id}: {report:Report; id:string}) {
     })}</section>
     <section className="prr-context" aria-label="리뷰 근거">
       {report.summary && <Group title="리뷰 요약"><p>{report.summary}</p></Group>}
-      {!!files.length && <Group title="변경 파일" caption={files.length+"개"}><FileChart files={files}/></Group>}
-      {!!notes.length && <Group title="분석 범위와 제한">
-        {coverage && <CoverageChart coverage={coverage}/>}
-        {!!otherNotes.length && <ul>{otherNotes.map(n=><li key={n}>{n}</li>)}</ul>}</Group>}
+      {!!files.length && <Group title="변경 파일">{files.map(f=><p key={f.path}><code>{f.path}</code> · +{f.additions} / −{f.deletions}</p>)}</Group>}
+      {!!notes.length && <Group title="분석 범위와 제한"><ul>{[...new Set(notes)].map(n=><li key={n}>{n}</li>)}</ul></Group>}
     </section></main>;
 }
