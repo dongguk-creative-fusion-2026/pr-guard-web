@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { queryHeadline, queryPicture } from "@/lib/queries";
+import { QueryIntro, QueryVisual } from "./QueryVisual";
 type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
 export type Report = {
   repository?: string; prNumber?: number; headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
@@ -28,8 +30,8 @@ const num = (n: number) => n.toLocaleString("ko-KR");
 const money = (n: number) => (n < 0 ? "−" : n > 0 ? "+" : "") + "$" +
   Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:8});
 
-function Group({title, caption, preview, children}: {title:string; caption?:string; preview?:string[]; children:ReactNode}) {
-  return <details className="prr-group"><summary>
+function Group({title, caption, preview, open, children}: {title:string; caption?:string; preview?:string[]; open?:boolean; children:ReactNode}) {
+  return <details className="prr-group" open={open}><summary>
     <span className="prr-groupTitle">{title}</span>
     {caption && <span className="prr-caption">{caption}</span>}
     {!!preview?.length && <span className="prr-services">{preview.join(" · ")}</span>}
@@ -37,8 +39,14 @@ function Group({title, caption, preview, children}: {title:string; caption?:stri
 }
 
 function FindingItem({f}: {f:Finding}) {
+  const picture = queryPicture(f);
+  if (picture) return <QueryVisual picture={picture}><FindingDetail f={f} title="개발자용 자세한 정보"/></QueryVisual>;
+  return <FindingDetail f={f} title={f.title}/>;
+}
+
+function FindingDetail({f,title}: {f:Finding; title:string}) {
   const status = f.grounding?.status;
-  return <details className="prr-item"><summary><span>{f.title}</span>
+  return <details className="prr-item"><summary><span>{title}</span>
     {f.severity && <small className="prr-tag">{severity[f.severity] ?? f.severity}</small>}
     {status === "REFUTED" && <small>판정 제외</small>}</summary>
     <div className="prr-detail">{f.message && <p>{f.message}</p>}
@@ -238,9 +246,12 @@ export function ReportView({report,id}: {report:Report; id:string}) {
       const isCost=key==="COST";
       const count=findings.length+(isCost?items.length:0);
       if (!count && !(isCost && cost?.notes.length)) return null;
+      const pictures=findings.flatMap(f=>queryPicture(f) ?? []);
       return <Group key={key} title={names[key] ?? key}
-        preview={isCost ? serviceNames : findings.map(f=>f.title)}>
+        open={key==="DATABASE"}
+        preview={isCost ? serviceNames : findings.map(f=>{const picture=queryPicture(f); return picture ? queryHeadline(picture) : f.title;})}>
         {isCost && cost && items.length>0 && <CostLedger items={items} report={report}/>}
+        {pictures.length>0 && <QueryIntro pictures={pictures}/>}
         {findings.map(f=><FindingItem key={f.id} f={f}/>)}
         {isCost && cost && <details className="prr-item"><summary>비용 산정 기준</summary><div className="prr-detail">
           <p>{cost.region}</p>

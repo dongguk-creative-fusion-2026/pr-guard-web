@@ -35,3 +35,39 @@ export function queryLine(report: QueryReport): string {
   if (report.rows.some((r) => r.head > r.base)) return "조금 늘었지만 지적할 정도는 아님";
   return report.rows.length > 0 ? "쿼리가 줄어듦" : `요청 ${report.measured}개 모두 그대로`;
 }
+
+export type QueryPicture = {
+  kind: "read" | "write" | "increase";
+  /** 반복해서 읽거나 쓴 테이블. 알 수 없으면 null */
+  table: string | null;
+  rows: { label: string; before: number; after: number }[];
+};
+
+/** 백엔드 QueryReview 가 만든 지적 문장에서 그림에 쓸 숫자를 꺼낸다. 형식이 다르면 null (글로 보여 준다) */
+export function queryPicture(f: { ruleId?: string; title: string; evidence?: string | null }): QueryPicture | null {
+  const lines = (f.evidence ?? "").split("\n");
+  const row = (m: RegExpMatchArray) => ({ label: m[1], before: Number(m[2]), after: Number(m[3]) });
+  if (f.ruleId === "EXEC_QUERY_INCREASE") {
+    const rows = lines.flatMap((line) => {
+      const m = line.match(/^(.+): (\d+)번 → (\d+)번$/);
+      return m ? [row(m)] : [];
+    });
+    return rows.length > 0 ? { kind: "increase", table: null, rows } : null;
+  }
+  if (f.ruleId !== "EXEC_QUERY_REPEATED_READ" && f.ruleId !== "EXEC_QUERY_REPEATED_WRITE") return null;
+  const m = lines[0].match(/^측정: (.+) 에서 (\d+)번 → (\d+)번$/);
+  if (!m) return null;
+  return {
+    kind: f.ruleId === "EXEC_QUERY_REPEATED_READ" ? "read" : "write",
+    table: f.title.match(/ 에서 (\S+) (?:조회|쓰기)가 반복됨/)?.[1] ?? null,
+    rows: [row(m)],
+  };
+}
+
+/** 개발을 잘 몰라도 읽히는 한 줄 */
+export function queryHeadline(p: QueryPicture): string {
+  if (p.kind === "increase") return `DB 에 보내는 요청이 늘어난 곳이 ${p.rows.length}곳 있어요`;
+  const what = p.table ? `${p.table} 데이터를` : "데이터를";
+  const [stem, end] = p.kind === "read" ? ["가져오", "가져와요"] : ["저장하", "저장해요"];
+  return `${what} 한 번에 ${stem}지 않고 ${p.rows[0].after}번 나눠서 ${end}`;
+}
