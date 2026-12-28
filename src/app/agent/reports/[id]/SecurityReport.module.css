@@ -1,0 +1,29 @@
+.security {
+  scroll-margin-top: 24px;
+  margin-bottom: 12px;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #393c44;
+  border-radius: 8px;
+  background: #191b20;
+  font-size: 14px;
+}
+.security:target, .security:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+.heading, .counts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.heading { justify-content: space-between; color: #bec6d6; }
+.security .heading h2 { margin: 0; font-size: 20px; }
+.security .heading a { color: #f4f6fb; text-decoration: none; }
+.security .heading a:hover { text-decoration: underline; }
+.counts { margin: 18px 0 12px; }
+.counts div { flex: 1 1 120px; padding: 10px 14px; background: #111318; border-radius: 6px; }
+.counts dt { font-size: 12px; color: #c3cad6; }
+.counts dd { margin: 0; font-weight: 650; font-size: 23px; }
+.security [data-level="BLOCKER"] { color: #ffa39e; }
+.security [data-level="MAJOR"] { color: #f5ca80; }
+.security [data-level="MINOR"] { color: #a6ceff; }
+.security .issue { flex-wrap: wrap; gap: 8px; }
+.issue span { flex: 1 1 12rem; }
+.source { margin-left: auto; }
+.excluded { margin-top: 12px; padding: 12px; background: #131519; border-radius: 6px; }
+.scope { margin: 22px 0 14px; }
+.scope h3 { font-size: 15px; }
+.scope p, .security > p { color: #c3cad6; margin: 6px 0; font-size: 13px; }

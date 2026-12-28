@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
+import type { Finding } from "@/lib/securityReport";
+import type { GuardDogReport } from "@/lib/guarddog";
+import { SecurityReport } from "./SecurityReport";
+
 export type Report = {
   prNumber?: number; headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
   awsCost?: { status: string } | null;
@@ -8,7 +11,10 @@ export type Report = {
       evidence: string[]; usdPerMillion: number | null; priceUrl: string | null }; monthlyDeltaUsd: number | null;
     pricing?: { needed?: string; published?: string; rateCode?: string; url?: string };
   }[] };
-  changeEvidence?: { files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[] } | null;
+  changeEvidence?: {
+    guarddog?: GuardDogReport | null;
+    securityStages?: Record<string, string> | null;
+    files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[] } | null;
 };
 
 const names: Record<string, string> = {
@@ -79,15 +85,19 @@ export function ReportView({report,id}: {report:Report; id:string}) {
   const pending=items.length-priced.length;
   const files=report.changeEvidence?.files ?? [];
   const notes=report.changeEvidence?.analysisNotes ?? [];
-  const hasItems = items.length > 0 || report.findings.length > 0;
   return <main className="prr">
     <header className="prr-intro"><h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
+      {report.headSha && <p>분석 커밋 <code>{report.headSha.slice(0, 12)}</code></p>}
       {report.verdict && <p>{verdicts[report.verdict] ?? report.verdict}</p>}
       {report.status !== "DONE" && <p>{statuses[report.status] ?? report.status}</p>}
     </header>
     <section aria-label="분석 결과">
-    {!hasItems && report.status === "DONE" && <p>보고된 변경 사항이 없습니다.</p>}
     {[...groups].map(([key,findings])=>{
+      if (key === "SECURITY") {
+        return report.status === "DONE"
+          ? <SecurityReport key={key} findings={findings} evidence={report.changeEvidence} />
+          : null;
+      }
       const isCost=key==="COST";
       const count=findings.length+(isCost?items.length:0);
       if (!count && !(isCost && cost?.notes.length)) return null;
