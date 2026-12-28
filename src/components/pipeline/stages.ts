@@ -289,6 +289,7 @@ export function stageMetrics(stage: StageId, data: StageData | null): string[] {
         `회귀 ${data.regressions?.length ?? 0}`,
         `새 실패 ${data.newFailures?.length ?? 0}`,
         ...(proven > 0 ? [`동작 변화 ${proven}`] : []),
+        ...((data.queries?.findings?.length ?? 0) > 0 ? [`쿼리 ${data.queries.findings.length}`] : []),
         ...(missed > 0 ? [`선택 누락 ${missed}`] : []),
       ...((data.flaky?.head?.length ?? 0) > 0 ? [`flaky ${data.flaky.head.length}`] : []),
       ];
