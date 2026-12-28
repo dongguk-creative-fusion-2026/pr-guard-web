@@ -9,6 +9,8 @@ import { computeDelegation, touchedZones, ZONE_META, type FileZone, type Zone } 
 import { pickSelection, seconds } from "@/lib/testSelection";
 import type { TestSelection } from "@/lib/api";
 import { BehaviorDiffTable, type BehaviorRow } from "@/components/pipeline/BehaviorDiff";
+import { QueryCard } from "@/components/pipeline/QueryDiff";
+import { pickQueries } from "@/lib/queries";
 import { PipelineView } from "@/components/pipeline/PipelineView";
 import { SonarBadge, SonarCard } from "@/components/pipeline/SonarDetail";
 import { isSonar, sonarEvidence, sonarLink, sonarStage } from "@/lib/sonar";
@@ -160,6 +162,7 @@ export async function ReviewDecision({ projectId, reviewId }: { projectId: numbe
               )}
 
               <BehaviorCard rows={behaviorRows(events)} />
+              <QueryCard report={pickQueries(events)} />
             </div>
 
             <aside className="dv-side">

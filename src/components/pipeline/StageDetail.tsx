@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { BehaviorDiffTable } from "./BehaviorDiff";
+import { QueryDiff } from "./QueryDiff";
 import { EvidenceVerdicts, GeneratedTests } from "./Evidence";
 import { AstDiffView } from "./AstDiffView";
 import { ImpactGraph } from "./ImpactGraph";
@@ -404,6 +405,13 @@ export function StageDetail({
                   <h3>동작 diff</h3>
                   <p className="muted">같은 입력으로 base 와 head 를 돌린 결과입니다. 코드를 읽지 않고도 무엇이 달라졌는지 보입니다.</p>
                   <BehaviorDiffTable rows={d.behavior} />
+                </>
+              )}
+              {d.queries && (
+                <>
+                  <h3>쿼리 비교</h3>
+                  <p className="muted">같은 요청 · 테스트가 base 와 head 에서 DB 로 보낸 쿼리 수를 비교합니다.</p>
+                  <QueryDiff report={d.queries} />
                 </>
               )}
               <EvidenceVerdicts evidence={d.evidence ?? []} coverage={d.coverage ?? []} traced={!!d.traced} projectId={projectId} />
