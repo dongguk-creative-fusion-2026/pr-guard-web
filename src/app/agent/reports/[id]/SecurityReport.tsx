@@ -47,7 +47,10 @@ export function SecurityReport({ findings, evidence }: {
     <dl className={styles.counts} aria-label="심각도별 지적 수">
       {levels.filter(level => level !== "UNKNOWN" || counts.UNKNOWN > 0).map(level =>
         <div key={level} data-level={counts[level] ? level : undefined}>
-          <dt>{severityNames[level]} · {level}</dt><dd>{counts[level]}</dd>
+          <dt>{severityNames[level]} · {level}</dt>
+          <dd>{counts[level]}<span className={styles.track} aria-hidden="true">
+            <span style={{ width: (active.length ? 100 * counts[level] / active.length : 0) + "%" }} />
+          </span></dd>
         </div>)}
     </dl>
     {active.length > 0

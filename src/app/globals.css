@@ -3675,6 +3675,35 @@ a.button.primary {
   font-size: 12px;
 }
 
+/* 쿼리 비교 (표는 동작 diff 와 같은 모양) */
+.qd-finding {
+  margin-bottom: 12px;
+}
+
+.qd-finding code {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.qd-finding pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qd-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
 /* 구조 diff (GumTree) */
 .ast h3 {
   margin-top: 20px;

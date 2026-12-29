@@ -27,3 +27,8 @@
 .scope { margin: 22px 0 14px; }
 .scope h3 { font-size: 15px; }
 .scope p, .security > p { color: #c3cad6; margin: 6px 0; font-size: 13px; }
+.track { display: block; height: 5px; background: #32353c; border-radius: 3px; margin: 6px 0 4px; }
+.track span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+@media (max-width: 580px) {
+  .counts div { flex: 1 1 45%; padding: 9px; }
+}
