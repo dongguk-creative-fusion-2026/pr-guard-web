@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { Finding } from "@/lib/securityReport";
+import type { GuardDogReport } from "@/lib/guarddog";
 import { queryHeadline, queryPicture } from "@/lib/queries";
+import { Logo } from "@/components/Logo";
 import { QueryVisual } from "./QueryVisual";
-type Finding = { id: number; category?: string; severity?: string; message?: string; ruleId?: string; grounding?: { status?: string; layers?: { layer: string; note: string }[] }; title: string; file?: string; line?: number; evidence?: string };
+
 export type Report = {
   repository?: string; prNumber?: number; headSha: string; status: string; verdict?: string; summary?: string; findings: Finding[];
   awsCost?: { status: string } | null;
@@ -13,7 +16,14 @@ export type Report = {
     pricing?: { maxUnits?:number|null; needed?: string; published?: string; rateCode?: string; url?: string };
     recurring?: {unitRate:number; periodsPerMonth:number; before:number; after:number};
   }[] };
-  changeEvidence?: { baseSha?:string; awsSourceCost?:{monthlyRuns?:number|null}; files?: { path: string; additions: number; deletions: number }[]; analysisNotes?: string[] } | null;
+  changeEvidence?: {
+    guarddog?: GuardDogReport | null;
+    securityStages?: Record<string, string> | null;
+    baseSha?: string;
+    awsSourceCost?: { monthlyRuns?: number | null };
+    files?: { path: string; additions: number; deletions: number }[];
+    analysisNotes?: string[];
+  } | null;
 };
 
 const names: Record<string, string> = {
@@ -214,8 +224,8 @@ function CostLine({item,report,runs}: {item:CostItem; report:Report; runs:number
   </div></details>;
 }
 
-export function ReportView({report,id}: {report:Report; id:string}) {
-  const groups = new Map<string,Finding[]>([["SECURITY",[]],["DATABASE",[]],["COST",[]]]);
+export function ReportView({report,id,security}: {report:Report; id:string; security:ReactNode}) {
+  const groups = new Map<string,Finding[]>([["DATABASE",[]],["COST",[]]]);
   for (const f of report.findings) {
     const key = f.category || "GENERAL";
     if (!groups.has(key)) groups.set(key,[]);
@@ -228,14 +238,25 @@ export function ReportView({report,id}: {report:Report; id:string}) {
   const serviceNames = [...new Set(items.map(({change}) => services[change.service] ?? change.service))];
   const files=report.changeEvidence?.files ?? [];
   const notes=report.changeEvidence?.analysisNotes ?? [];
-  const hasItems = items.length > 0 || report.findings.length > 0;
   return <main className="prr">
-    <header className="prr-intro"><h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
-      {report.verdict && <p>{verdicts[report.verdict] ?? report.verdict}</p>}
-      {report.status !== "DONE" && <p>{statuses[report.status] ?? report.status}</p>}
+    <header className="prr-intro">
+      <div className="prr-top">
+        <strong><Logo size={21} />PR Guard</strong>
+        {report.repository && <span>{report.repository}</span>}
+        {report.headSha && <code aria-label="분석 커밋" title={report.headSha}>
+          <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.5"/><path d="M0 8h4M12 8h4"/>
+          </svg>{report.headSha.slice(0, 12)}
+        </code>}
+      </div>
+      <div className="prr-title">
+        <h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
+        {report.verdict && <span data-verdict={report.verdict}>{verdicts[report.verdict] ?? report.verdict}</span>}
+        {report.status !== "DONE" && <span>{statuses[report.status] ?? report.status}</span>}
+      </div>
     </header>
     <section aria-label="분석 결과">
-    {!hasItems && report.status === "DONE" && <p>보고된 변경 사항이 없습니다.</p>}
+    {security}
     {[...groups].map(([key,findings])=>{
       const isCost=key==="COST";
       const count=findings.length+(isCost?items.length:0);

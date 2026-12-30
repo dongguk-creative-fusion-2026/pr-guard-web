@@ -1,10 +1,24 @@
-.prr {max-width:960px;margin:auto;padding:0 32px 64px;color:#eef0f4;font:16px/1.6 "Segoe UI","Malgun Gothic",sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.prr {max-width:1040px;margin:auto;padding:0 32px 64px;color:#eef0f4;font:16px/1.6 var(--font-sans),system-ui,"Malgun Gothic",sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .prr * {box-sizing:border-box}
 .prr-brand {display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid #33363d;color:#abb2bc;font-size:14px}
 .prr-brand b {color:#fff;font-size:18px;letter-spacing:-.04em}.prr-brand>code {margin-left:auto}
-.prr-intro {padding:36px 0 32px}.prr-intro p,.prr-basis {color:#bac1cd;font-size:14px;margin:0}
-.prr h1 {font-size:clamp(30px,5vw,44px);line-height:1.25;letter-spacing:-.055em;margin:7px 0 15px;color:#fff}
-.prr-meta {display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;font-size:14px;color:#bcc2cd}.prr-meta b {color:#eef0fa;border:1px solid #555965;padding:2px 9px;border-radius:4px}
+.prr-intro {padding:0 0 22px}
+.prr-basis {color:#bac1cd;font-size:14px;margin:0}
+.prr-top,.prr-top strong,.prr-top code,.prr-title,.prr-title span {display:flex;align-items:center;gap:10px}
+.prr-top {padding:22px 0;border-bottom:1px solid #2b2e35;color:#aeb9c9;font-size:13px;gap:16px}
+.prr-top strong {font:700 18px "Segoe UI",sans-serif;letter-spacing:-.03em;white-space:nowrap;color:#f2f7fa;gap:8px}
+.prr-top strong svg {color:#6ce5c4}
+.prr-top span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.prr-top span::before {content:"/";margin-right:16px;color:#566173}
+.prr-top code {margin-left:auto;font:12px var(--font-mono),monospace;gap:7px;white-space:nowrap}
+.prr-title {margin-top:26px;justify-content:space-between;flex-wrap:wrap}
+.prr .prr-title h1 {font-size:clamp(22px,3.5vw,30px);line-height:1.35;letter-spacing:-.045em;margin:0;color:#f5f7fc}
+.prr-title span {font-size:13px;font-weight:600;border-radius:24px;background:#24272f;padding:5px 12px;gap:7px}
+.prr-title span::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.prr-title [data-verdict="NOT_RECOMMENDED"] {color:#ff9ba1;background:#351f28}
+.prr-title [data-verdict="NEEDS_CHANGES"] {color:#ffcc85;background:#33281e}
+.prr-title [data-verdict="MERGEABLE"] {color:#6ce5c4;background:#122d2a}
+.prr-meta b {color:#eef0fa;border:1px solid #555965;padding:2px 9px;border-radius:4px}
 .prr h2 {font-size:17px;color:#d9dce3;margin:0 0 12px;letter-spacing:-.03em}
 .prr-group {background:#191b20;border:1px solid #393c44;border-radius:8px;margin:0 0 9px;overflow:hidden}
 .prr summary {cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;margin:0;font-weight:500;color:#eef0f4}
@@ -25,7 +39,7 @@
 .prr .prr-detail strong {color:#e7e9ef;margin-right:6px}.prr code {font-family:var(--font-mono,monospace),monospace;background:transparent;padding:0}
 .prr ul {padding-left:20px}.prr small {color:#b6bfce}.prr a {color:#b3c4ff;text-decoration:underline;text-underline-offset:3px}
 .prr-context {margin-top:32px}.prr-context .prr-group {background:transparent}.prr-context .prr-groupTitle {font-size:15px}.prr-context .prr-group>summary {padding:12px 20px}
-@media(max-width:580px){.prr{padding:0 16px 40px}.prr-intro{padding:24px 0}.prr-group>summary{padding:15px 12px;flex-wrap:wrap;gap:8px}.prr-caption{font-size:12px}.prr-children{padding:10px 12px}.prr-item summary code{display:block;margin:0}.prr .prr-detail{margin-left:8px}.prr-groupTitle{font-size:16px}}
+@media(max-width:580px){.prr{padding:0 16px 40px}.prr-top{padding:15px 0;gap:8px}.prr-top span{display:none}.prr-title{margin-top:18px}.prr-title span{font-size:11px;padding:4px 8px}.prr-group>summary{padding:15px 12px;flex-wrap:wrap;gap:8px}.prr-caption{font-size:12px}.prr-children{padding:10px 12px}.prr-item summary code{display:block;margin:0}.prr .prr-detail{margin-left:8px}.prr-groupTitle{font-size:16px}}
 
 .prr-group>summary{flex-wrap:wrap}.prr-services{flex-basis:100%;padding-left:19px;color:#d4dbea;font-size:14px;text-align:left}
 
