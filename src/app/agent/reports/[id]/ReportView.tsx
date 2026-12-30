@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { Finding } from "@/lib/securityReport";
 import type { GuardDogReport } from "@/lib/guarddog";
 import { queryHeadline, queryPicture } from "@/lib/queries";
+import { Logo } from "@/components/Logo";
 import { QueryVisual } from "./QueryVisual";
 
 export type Report = {
@@ -238,10 +239,21 @@ export function ReportView({report,id,security}: {report:Report; id:string; secu
   const files=report.changeEvidence?.files ?? [];
   const notes=report.changeEvidence?.analysisNotes ?? [];
   return <main className="prr">
-    <header className="prr-intro"><h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
-      {report.headSha && <p>분석 커밋 <code>{report.headSha.slice(0, 12)}</code></p>}
-      {report.verdict && <p>{verdicts[report.verdict] ?? report.verdict}</p>}
-      {report.status !== "DONE" && <p>{statuses[report.status] ?? report.status}</p>}
+    <header className="prr-intro">
+      <div className="prr-top">
+        <strong><Logo size={21} />PR Guard</strong>
+        {report.repository && <span>{report.repository}</span>}
+        {report.headSha && <code aria-label="분석 커밋" title={report.headSha}>
+          <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <circle cx="8" cy="8" r="3.5"/><path d="M0 8h4M12 8h4"/>
+          </svg>{report.headSha.slice(0, 12)}
+        </code>}
+      </div>
+      <div className="prr-title">
+        <h1>{report.prNumber ? `PR #${report.prNumber}` : `리뷰 #${id}`} 분석 보고서</h1>
+        {report.verdict && <span data-verdict={report.verdict}>{verdicts[report.verdict] ?? report.verdict}</span>}
+        {report.status !== "DONE" && <span>{statuses[report.status] ?? report.status}</span>}
+      </div>
     </header>
     <section aria-label="분석 결과">
     {security}

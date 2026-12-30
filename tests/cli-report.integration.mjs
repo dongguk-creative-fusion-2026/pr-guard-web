@@ -66,6 +66,12 @@ test("CLI home and report share an analysis ID and render all three sections", a
       "서비스별 월 예상 비용 그래프"]) {
     assert.ok(html.includes(text), text);
   }
+  assert.ok(html.includes("비밀값이 포함될 수 있어 원문을 숨겼습니다."));
+  assert.ok(html.includes("권장 조치"));
+  assert.ok(html.includes("비밀값 검사"));
+  assert.ok(html.includes("보안 분석"));
+  assert.ok(html.includes("GuardDog 의존성 검사"));
+  assert.ok(html.includes("판정 제외 1건"));
   process.env.PRGUARD_INSTALLER_SHA256 = "a".repeat(64);
   const installer = await read("/");
   assert.ok(installer.includes('href="/downloads/prguard"'));
